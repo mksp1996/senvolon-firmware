@@ -1,6 +1,6 @@
 # Senvolon Firmware für Home Assistant
 
-**Version 0.1.1 – experimentelle Custom Integration für HACS und manuelle Installation.**
+**Version 0.1.2 – experimentelle Custom Integration für HACS und manuelle Installation.**
 Unabhängiges Projekt; nicht vom Hersteller oder Home Assistant unterstützt.
 
 Ergänzt den bereits per MQTT eingebundenen **SENVOLON Presence Sensor KL MZ (SEN185-KL-MZ)** um eine native Firmware-Update-Entität. Bestehende MQTT-Sensoren und Automatismen bleiben erhalten. Nicht für KL, KL LD, Basis-Präsenzmelder oder Füllstandssensoren verwenden.
@@ -11,7 +11,7 @@ Ergänzt den bereits per MQTT eingebundenen **SENVOLON Presence Sensor KL MZ (SE
 - Auslesen der Hauptfirmware aus der MQTT-Statusmeldung (bei `1.4.5 / 1.26.1` ist die erste Zahl relevant)
 - Abruf der aktuellen veröffentlichten Version von Senvolon, ca. alle 6 Stunden
 - Anzeige des Update-Hinweises unter Einstellungen → System → Updates
-- Optional: Installation per Klick über die tatsächliche, aus dem Webinterface von Firmware 1.4.5 ermittelte HTTP-Schnittstelle
+- Optional: Installation per Klick über die tatsächliche, aus den Webinterfaces von Firmware 1.4.3 und 1.4.5 ermittelte HTTP-Schnittstelle
 - Erneute Verifizierung des Geräts und seiner MQTT-IP vor dem Update
 - Gerätebestätigung der Zielversion nach dem Update (bis zu zehn Minuten nach dem Auslösen)
 - Keine automatischen Updates, keine Downgrades, kein erzwungener Neustart, keine automatischen Upload-Wiederholungen
@@ -91,7 +91,7 @@ python -m unittest discover -s tests -v
 python -m compileall -q custom_components
 ```
 
-Die Tests prüfen den Herstellerlink-Parser, numerische Versionen, Modellabgrenzung, ZIP-Sicherheitsprüfungen, die Erkennung des beobachteten Upload-Protokolls und die HTTP-Sequenz mit einem lokalen simulierten Sensor einschließlich Fehlerfällen. Die ursprüngliche KL-MZ-Update-Seite wurde ebenfalls erfolgreich gegen die Protokollprüfung getestet. Der mitgelieferte Test-HTML-Ausschnitt enthält keine persönlichen Geräteinformationen.
+Die Tests prüfen den Herstellerlink-Parser, numerische Versionen, Modellabgrenzung, ZIP-Sicherheitsprüfungen, die Erkennung des beobachteten Upload-Protokolls und die HTTP-Sequenz mit einem lokalen simulierten Sensor einschließlich Fehlerfällen. Die tatsächlichen KL-MZ-Update-Seiten für Firmware 1.4.3 und 1.4.5 wurden erfolgreich gegen die Protokollprüfung getestet. Der alte Titel „Multi Zonen Präsenzmelder“ (1.4.3) und der neue Titel „Präsenzmelder KL MZ“ (1.4.5) werden beide akzeptiert; die Upload-Protokollprüfung bleibt unverändert. Der mitgelieferte Test-HTML-Ausschnitt enthält keine persönlichen Geräteinformationen.
 
 **Grenze des Teststands:** Nicht auf echter Home-Assistant-Instanz geladen und nicht mit einem realen Sensor geflasht. Die zweite Seite `/update_fw` wurde nicht auf realer Hardware ausgeführt. Ob diese Seite noch zusätzliche JavaScript-Aktionen benötigt, kann erst beim echten Update bzw. mit einer separaten Herstellerbestätigung festgestellt werden.
 
@@ -102,4 +102,4 @@ Die Tests prüfen den Herstellerlink-Parser, numerische Versionen, Modellabgrenz
 - [Hersteller-Firmwareübersicht](https://senvolon.de/pages/downloads-firmware-updates)
 - [Home Assistant Update-Entität](https://developers.home-assistant.io/docs/core/entity/update/)
 - [HACS Repository-Anforderungen](https://hacs.dev/docs/publish/integration/)
-- Beobachteter HTML-Quelltext der lokalen KL-MZ-Update-Seite (Firmware 1.4.5).
+- Beobachteter HTML-Quelltext der lokalen KL-MZ-Update-Seiten (Firmware 1.4.3 und 1.4.5).

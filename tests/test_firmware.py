@@ -96,6 +96,16 @@ class ProtocolTests(unittest.TestCase):
         with self.assertRaises(ProtocolError):
             upload_headers('bad"\r\n.fwz')
 
+    def test_legacy_kl_mz_title(self):
+        # Actual 1.4.3 and 1.4.5 source differ by title and CSS version,
+        # not by the multipart-free firmware upload protocol.
+        legacy = FIXTURE.replace("Präsenzmelder KL MZ", "Multi Zonen Präsenzmelder")
+        verify_update_page(legacy)
+        with self.assertRaises(ProtocolError):
+            verify_update_page(legacy.replace("/update_save", "/other"))
+        with self.assertRaises(ProtocolError):
+            verify_update_page(legacy.replace("/update_fw", "/restart"))
+
     def test_changed_ui(self):
         for invalid in (FIXTURE.replace("/update_save", "/other"),
                         FIXTURE.replace("/update_fw", "/restart"),
@@ -158,6 +168,13 @@ class ClientTests(unittest.IsolatedAsyncioTestCase):
             b"firmware-bytes", "application/octet-stream",
             'attachment; path="/"; filename="FW_PT_v1.4.6.fwz"'
         ))
+
+    async def test_143_complete_protocol(self):
+        self.page = FIXTURE.replace("Präsenzmelder KL MZ", "Multi Zonen Präsenzmelder")
+        await self.client.upload(self.fw)
+        await self.client.trigger()
+        self.assertEqual(self.calls, ["GET /update", "POST /update_save", "GET /update_fw"])
+        self.assertEqual(self.received[0], self.fw.content)
 
     async def test_bad_page_no_post(self):
         self.page = "<html><title>Login</title></html>"

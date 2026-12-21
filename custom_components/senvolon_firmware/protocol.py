@@ -219,7 +219,13 @@ def verify_update_page(html: str) -> None:
     parser = UpdatePageParser()
     parser.feed(html)
     title = " ".join("".join(parser.title).split()).casefold()
-    if title not in ("präsenzmelder kl mz", "presence sensor kl mz"):
+    # Firmware 1.4.3 uses the legacy model-specific German title.
+    # Both titles were checked against actual KL MZ update-page source.
+    if title not in (
+        "präsenzmelder kl mz",
+        "presence sensor kl mz",
+        "multi zonen präsenzmelder",
+    ):
         raise ProtocolError(
             "Gerätetitel nicht als KL MZ erkannt (falsche IP, Login-Seite oder abweichende Firmware)"
         )

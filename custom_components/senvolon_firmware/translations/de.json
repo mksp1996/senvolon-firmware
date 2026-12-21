@@ -4,7 +4,7 @@
     "step": {
       "user": {
         "title": "Vorhandenen KL MZ verbinden",
-        "description": "Wähle deinen per MQTT erkannten Senvolon KL MZ und trage die lokale IP sowie das genaue MQTT-Hauptthema aus „Verbindungen“ ein. Die optionale Installation verwendet das geprüfte Web-Protokoll von 1.4.5; ein echter Flash-Test steht noch aus. Sichere die Sensorkonfiguration vor einem Update.",
+        "description": "Wähle deinen per MQTT erkannten Senvolon KL MZ und trage die lokale IP sowie das genaue MQTT-Hauptthema aus „Verbindungen“ ein. Die optionale Installation verwendet das geprüfte Web-Protokoll von 1.4.3 und 1.4.5; ein echter Flash-Test steht noch aus. Sichere die Sensorkonfiguration vor einem Update.",
         "data": {
           "mqtt_device_id": "Vorhandenes MQTT-Gerät",
           "ip": "IPv4-Adresse des Sensors",

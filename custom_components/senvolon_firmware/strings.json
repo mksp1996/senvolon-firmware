@@ -4,7 +4,7 @@
     "step": {
       "user": {
         "title": "Connect an existing KL MZ",
-        "description": "Select the MQTT-discovered Senvolon KL MZ, enter its local IP and the exact MQTT main topic from its Connections page. The optional firmware upload uses the observed 1.4.5 web protocol; real hardware installation has not yet been tested. Back up the sensor settings before installing.",
+        "description": "Select the MQTT-discovered Senvolon KL MZ, enter its local IP and the exact MQTT main topic from its Connections page. The optional firmware upload uses the observed 1.4.3 and 1.4.5 web protocol; real hardware installation has not yet been tested. Back up the sensor settings before installing.",
         "data": {
           "mqtt_device_id": "Existing MQTT device",
           "ip": "Sensor IPv4 address",
