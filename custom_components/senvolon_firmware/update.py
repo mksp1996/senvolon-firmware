@@ -16,7 +16,7 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.device_registry import DeviceInfo
 
-from .client import ClientError, FirmwareClient, UploadUncertain
+from .client import ClientError, FirmwareClient, UploadUncertain, VerificationError
 from .const import CONF_DEVICE_ID, CONF_TOPIC, CONF_IP, CONF_ENABLE_INSTALL
 from .protocol import MANUAL_URL, PRODUCT_URL, ProtocolError, Release, parse_version, version_key
 from .registry import get_device
@@ -69,6 +69,7 @@ class SenvolonFirmwareUpdate(UpdateEntity):
         self._online = False
         self._ip_matches = False
         self._upload_ready = False
+        self._verification_error = None
         self._status = "waiting_for_mqtt"
         self._event = asyncio.Event()
         self._lock = asyncio.Lock()
@@ -97,7 +98,7 @@ class SenvolonFirmwareUpdate(UpdateEntity):
     @property
     def supported_features(self):
         features = UpdateEntityFeature.RELEASE_NOTES
-        if self._write_enabled and self._upload_ready:
+        if self._write_enabled:
             features |= UpdateEntityFeature.INSTALL
         return features
 
@@ -108,6 +109,7 @@ class SenvolonFirmwareUpdate(UpdateEntity):
             "mqtt_main_topic": self._topic,
             "upload_enabled": self._write_enabled,
             "upload_protocol_verified": self._upload_ready,
+            "upload_verification_error": self._verification_error,
             "status": self._status,
         }
 
@@ -119,7 +121,10 @@ class SenvolonFirmwareUpdate(UpdateEntity):
 
     async def async_added_to_hass(self):
         await super().async_added_to_hass()
-        self._session = aiohttp.ClientSession(cookie_jar=aiohttp.CookieJar(unsafe=True))
+        self._session = aiohttp.ClientSession(
+            connector=aiohttp.TCPConnector(force_close=True, limit=1),
+            cookie_jar=aiohttp.CookieJar(unsafe=True),
+        )
         self._client = FirmwareClient(async_get_clientsession(self.hass), self._session, self._ip)
         try:
             self.async_on_remove(await mqtt.async_subscribe(
@@ -225,13 +230,24 @@ class SenvolonFirmwareUpdate(UpdateEntity):
                     return
             if self._online and self._ip_matches:
                 if self._write_enabled:
-                    try:
-                        await self._client.verify_device()
-                        self._upload_ready = True
-                    except ClientError:
-                        self._upload_ready = False
+                    await self._verify_upload_ready()
                 self._status = ("ready" if self._upload_ready else
                                 "unsupported_update_page" if self._write_enabled else "monitor_only")
+
+    async def _verify_upload_ready(self):
+        """Expose precise, privacy-safe diagnostics, without disabling a retry."""
+        try:
+            await self._client.verify_device()
+        except ClientError as err:
+            self._upload_ready = False
+            message = str(err)
+            if self._verification_error != message:
+                _LOGGER.warning("Senvolon Update-Prüfung: %s", message)
+            self._verification_error = message
+            return False
+        self._upload_ready = True
+        self._verification_error = None
+        return True
 
     async def async_release_notes(self):
         if self._release is None:
@@ -255,8 +271,8 @@ class SenvolonFirmwareUpdate(UpdateEntity):
     async def async_install(self, version, backup, **kwargs):
         if backup:
             raise HomeAssistantError("Automatic configuration backup is not supported; use the sensor's System page first.")
-        if not self._write_enabled or not self._upload_ready:
-            raise HomeAssistantError("Firmware upload is not enabled or the update page is unsupported.")
+        if not self._write_enabled:
+            raise HomeAssistantError("Firmware-Installation ist in den Optionen nicht aktiviert.")
         if self._lock.locked():
             raise HomeAssistantError("An installation is already running.")
         if self._release is None:
@@ -271,6 +287,11 @@ class SenvolonFirmwareUpdate(UpdateEntity):
                 self.async_write_ha_state()
                 if get_device(self.hass, self._dev_id) is None:
                     raise HomeAssistantError("Original MQTT device no longer exists.")
+                # Check the device before doing the slower external download.
+                # A failed polling check never authorizes or prevents a fresh check.
+                await self._fresh_state()
+                if not await self._verify_upload_ready():
+                    raise VerificationError(self._verification_error or 'Update-Prüfung fehlgeschlagen.')
                 current_release = await self._client.latest()
                 if current_release != target:
                     self._release = current_release
@@ -308,6 +329,12 @@ class SenvolonFirmwareUpdate(UpdateEntity):
                     "Update not confirmed after 10 minutes. Do not retry blindly; "
                     "check the sensor's local web interface and MQTT firmware version."
                 )
+            except VerificationError as err:
+                self._upload_ready = False
+                self._verification_error = str(err)
+                self._status = "unsupported_update_page"
+                _LOGGER.debug("Senvolon Update-Prüfung vor Upload: %s", err)
+                raise HomeAssistantError(str(err)) from err
             except ClientError as err:
                 self._status = "installation_failed"
                 raise HomeAssistantError(str(err)) from err

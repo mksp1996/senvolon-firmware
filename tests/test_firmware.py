@@ -22,7 +22,7 @@ from senvolon_firmware.protocol import (
     main_topic, parse_version, upload_headers, verify_update_page, version_key,
     vendor_url,
 )
-from senvolon_firmware.client import ClientError, FirmwareClient
+from senvolon_firmware.client import ClientError, FirmwareClient, VerificationError
 
 FIXTURE = (Path(__file__).parent / "fixtures" / "update.html").read_text()
 CDN = "https://cdn.shopify.com/s/files/1/0797/9273/4533/files/"
@@ -109,12 +109,18 @@ class ClientTests(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
         self.calls = []
         self.page = FIXTURE
+        self.page_status = 200
+        self.page_statuses = []
+        self.page_encoding = 'utf-8'
+        self.page_headers = {}
         self.post_status = 200
         self.received = None
 
         async def page(request):
             self.calls.append("GET /update")
-            return web.Response(text=self.page)
+            status = self.page_statuses.pop(0) if self.page_statuses else self.page_status
+            return web.Response(body=self.page.encode(self.page_encoding), status=status,
+                                headers=self.page_headers)
 
         async def upload(request):
             self.calls.append("POST /update_save")
@@ -156,6 +162,36 @@ class ClientTests(unittest.IsolatedAsyncioTestCase):
     async def test_bad_page_no_post(self):
         self.page = "<html><title>Login</title></html>"
         with self.assertRaises(ClientError):
+            await self.client.upload(self.fw)
+        self.assertEqual(self.calls, ["GET /update"])
+
+    async def test_transient_get_retries_but_upload_once(self):
+        self.page_statuses = [503, 408, 200]
+        with patch("senvolon_firmware.client.asyncio.sleep"):
+            await self.client.upload(self.fw)
+        self.assertEqual(self.calls, ["GET /update"] * 3 + ["POST /update_save"])
+
+    async def test_latin1_title(self):
+        self.page_encoding = "latin-1"
+        await self.client.verify_device()
+        self.assertEqual(self.calls, ["GET /update"])
+
+    async def test_auth_failure_diagnostic_and_no_write(self):
+        self.page_status = 401
+        with self.assertRaisesRegex(VerificationError, "HTTP 401"):
+            await self.client.upload(self.fw)
+        self.assertEqual(self.calls, ["GET /update"])
+
+    async def test_no_follow_redirect(self):
+        self.page_status = 302
+        self.page_headers = {"Location": "/update_fw"}
+        with self.assertRaisesRegex(VerificationError, "HTTP 302"):
+            await self.client.upload(self.fw)
+        self.assertEqual(self.calls, ["GET /update"])
+
+    async def test_protocol_mismatch_is_diagnostic(self):
+        self.page = FIXTURE.replace("/update_save", "/other")
+        with self.assertRaisesRegex(VerificationError, "Upload-Endpunkt"):
             await self.client.upload(self.fw)
         self.assertEqual(self.calls, ["GET /update"])
 

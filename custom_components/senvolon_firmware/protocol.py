@@ -220,23 +220,33 @@ def verify_update_page(html: str) -> None:
     parser.feed(html)
     title = " ".join("".join(parser.title).split()).casefold()
     if title not in ("präsenzmelder kl mz", "presence sensor kl mz"):
-        raise ProtocolError("Update page is not identified as a KL MZ")
+        raise ProtocolError(
+            "Gerätetitel nicht als KL MZ erkannt (falsche IP, Login-Seite oder abweichende Firmware)"
+        )
     js = re.sub(r"\s+", "", "".join(parser.scripts)).replace('"', "'")
     # Keep endpoints fixed; don't execute or interpret arbitrary remote JS.
-    required = (
-        "fetch('/update_save',{",
-        "method:'POST'",
-        "body:file",
-        "'Content-Type':'application/octet-stream'",
-        "'Content-Disposition':`attachment;path='${path}';filename='${file.name}'`",
-        "file.name.endsWith('.fwz')",
-        "location='/update_fw'",
-        "document.getElementById('form').addEventListener('submit',upload)",
-        "window.location.href=location",
-        "if(!res.ok)",
-    )
-    if parser.file_count != 1 or parser.root_path_count != 1 or not all(x in js for x in required):
-        raise ProtocolError("Unrecognized KL MZ upload protocol; nothing uploaded")
+    required = {
+        "Upload-Endpunkt": "fetch('/update_save',{",
+        "POST": "method:'POST'",
+        "Dateiinhalt": "body:file",
+        "Content-Type": "'Content-Type':'application/octet-stream'",
+        "Content-Disposition": "'Content-Disposition':`attachment;path='${path}';filename='${file.name}'`",
+        "Firmware-Dateityp": "file.name.endsWith('.fwz')",
+        "Firmware-Endpunkt": "location='/update_fw'",
+        "Formular-Ereignis": "document.getElementById('form').addEventListener('submit',upload)",
+        "Weiterleitung": "window.location.href=location",
+        "Upload-Erfolgsprüfung": "if(!res.ok)",
+    }
+    missing = [name for name, marker in required.items() if marker not in js]
+    if parser.file_count != 1:
+        missing.append("Dateifeld")
+    if parser.root_path_count != 1:
+        missing.append("Firmware-Pfad")
+    if missing:
+        raise ProtocolError(
+            "Update-Protokoll abweichend: " + ", ".join(missing)
+        )
+
 
 
 def upload_headers(filename: str) -> dict[str, str]:

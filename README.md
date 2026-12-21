@@ -1,6 +1,6 @@
 # Senvolon Firmware für Home Assistant
 
-**Version 0.1.0 – experimentelle Custom Integration für HACS und manuelle Installation.**
+**Version 0.1.1 – experimentelle Custom Integration für HACS und manuelle Installation.**
 Unabhängiges Projekt; nicht vom Hersteller oder Home Assistant unterstützt.
 
 Ergänzt den bereits per MQTT eingebundenen **SENVOLON Presence Sensor KL MZ (SEN185-KL-MZ)** um eine native Firmware-Update-Entität. Bestehende MQTT-Sensoren und Automatismen bleiben erhalten. Nicht für KL, KL LD, Basis-Präsenzmelder oder Füllstandssensoren verwenden.
@@ -68,7 +68,8 @@ Wenn die Herstellerseite eine ältere oder gleiche Version anbietet, wird kein D
 - ZIP: genau eine .fwz-Datei, Größenlimit, Prüfung sichtbarer Versionsangaben und CRC; kein Entpacken auf den Datenträger. Ein Hersteller-Hash oder eine öffentliche Firmware-Signaturschnittstelle ist nicht dokumentiert bzw. hier nicht verfügbar; deshalb keine Behauptung einer kryptografischen Firmwarevalidierung.
 - Lokal: Update-Seite des konkreten Geräts prüfen (Titel, Felder, Upload-JavaScript, feste Endpunkte). Danach POST `/update_save` mit der originalen FWZ als Binärinhalt, `Content-Type: application/octet-stream` sowie `Content-Disposition: attachment; path="/"; filename="...fwz"`. Nur bei erfolgreichem Upload folgt genau ein GET `/update_fw`, analog zum Sensorbrowser. Erfolg wird erst anhand einer frischen MQTT-Version festgestellt.
 - Lokale HTTP-Verbindungen und öffentliche HTTPS-Downloads benutzen getrennte Sessions. Kein Cloudzugang des Sensors erforderlich.
-- Wenn ein späteres Firmware-Webinterface das Protokoll ändert, wird nichts hochgeladen. Die Integration kennt nur den aus dem vorliegenden Quelltext belegten Ablauf, keinen beliebigen Update-Endpunkt.
+- Wenn eine ältere oder spätere Firmware das Protokoll ändert, wird nichts hochgeladen. Die Integration kennt nur den aus dem vorliegenden Quelltext belegten Ablauf, keinen beliebigen Update-Endpunkt.
+- Lesende HTTP-Aufrufe werden bei temporären Fehlern bis zu dreimal auf einer neuen Verbindung versucht. Der Installationsbutton bleibt bei aktivierter Option verfügbar; der Klick prüft das Gerät aber erneut und bricht vor jedem Upload ab, wenn die Prüfung fehlschlägt. Das Attribut `upload_verification_error` zeigt den Grund.
 - Die Entität meldet beim Installieren den HA-Standardstatus „in Bearbeitung“; keine erfundene prozentuale Fortschrittsanzeige.
 
 ## Fehlerbehebung
@@ -78,7 +79,7 @@ Wenn die Herstellerseite eine ältere oder gleiche Version anbietet, wird kein D
 | Entität nicht verfügbar, `waiting_for_mqtt` bzw. `check_mqtt_ip_and_topic` | MQTT-Broker, „Home Assistant“ in den Sensor-Verbindungen, Hauptthema sowie die aktuelle IP prüfen. Es wird eine frische, nicht-retained STATE-Meldung mit passender IP benötigt. |
 | `manufacturer_unavailable` | Internetverbindung, Herstellerproduktseite und Downloadlinks prüfen. |
 | `monitor_only` | Installation ist ausgeschaltet. Über „Konfigurieren“ bei Bedarf aktivieren. |
-| `unsupported_update_page` | Update-Seite oder Login ist nicht mit der bekannten 1.4.5-Oberfläche kompatibel. Kein Flash-Versuch. |
+| `unsupported_update_page` | Fehlerdetails im Attribut `upload_verification_error` (Entwicklerwerkzeuge → Zustände) oder unter Einstellungen → System → Protokolle prüfen. Kein Flash-Versuch. |
 | `installation_failed` oder `installation_not_confirmed` | Gerät und aktuelle Version manuell prüfen; nicht blind erneut auslösen. |
 | Keine Update-Meldung bei 1.4.5 | Bei Erstellung wurde 1.4.5 auch als Herstellerstand gefunden. |
 

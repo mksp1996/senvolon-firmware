@@ -17,6 +17,10 @@ class ClientError(RuntimeError):
     """A network/protocol failure."""
 
 
+class VerificationError(ClientError):
+    """Read-only preflight failed; no upload was sent."""
+
+
 class UploadUncertain(ClientError):
     """Trigger may have reached device; never retry the write automatically."""
 
@@ -81,17 +85,62 @@ class FirmwareClient:
             raise ClientError(str(err)) from err
 
     async def verify_device(self) -> None:
-        try:
-            async with self.local.get(
-                self.base + "/update", allow_redirects=False,
-                timeout=aiohttp.ClientTimeout(total=12),
-            ) as response:
-                if response.status != 200:
-                    raise ClientError(f"Update page HTTP {response.status}; check login and IP")
-                raw = await read_limited(response, MAX_PAGE)
-                verify_update_page(raw.decode("utf-8", errors="replace"))
-        except (aiohttp.ClientError, asyncio.TimeoutError, ProtocolError) as err:
-            raise ClientError("KL MZ update page could not be verified; no upload performed") from err
+        """Retry only the read-only request; never retry the firmware upload."""
+        failure = "Unbekannter HTTP-Fehler"
+        for attempt in range(3):
+            try:
+                async with self.local.get(
+                    self.base + "/update", allow_redirects=False,
+                    headers={
+                        "Connection": "close",
+                        "Accept": "text/html,application/xhtml+xml",
+                        "Accept-Encoding": "identity",
+                        "Cache-Control": "no-cache",
+                    },
+                    timeout=aiohttp.ClientTimeout(total=25, connect=8, sock_read=15),
+                ) as response:
+                    if response.status in (401, 403):
+                        raise VerificationError(
+                            f"HTTP {response.status}: Sensor verlangt eine Anmeldung. Kein Upload ausgeführt."
+                        )
+                    if 300 <= response.status < 400:
+                        raise VerificationError(
+                            f"HTTP {response.status}: Update-Seite leitet weiter (möglicherweise zur Anmeldung). Kein Upload ausgeführt."
+                        )
+                    if response.status in (408, 429, 500, 502, 503, 504):
+                        failure = f"HTTP {response.status}: Sensor vorübergehend nicht verfügbar"
+                    elif response.status != 200:
+                        raise VerificationError(
+                            f"HTTP {response.status}: Update-Seite nicht erreichbar. Kein Upload ausgeführt."
+                        )
+                    else:
+                        raw = await read_limited(response, MAX_PAGE)
+                        # Embedded servers sometimes omit or mislabel the encoding.
+                        # Preserve the protocol check, using a legacy encoding only
+                        # if the bytes cannot be decoded as UTF-8.
+                        try:
+                            page = raw.decode("utf-8-sig")
+                        except UnicodeDecodeError:
+                            page = raw.decode("latin-1")
+                        verify_update_page(page)
+                        return
+            except ProtocolError as err:
+                raise VerificationError(f"{err}. Kein Upload ausgeführt.") from err
+            except asyncio.TimeoutError:
+                failure = "Zeitüberschreitung beim Abruf der Update-Seite"
+            except aiohttp.ClientPayloadError:
+                failure = "HTTP-Antwort des Sensors wurde unvollständig übertragen"
+            except aiohttp.ServerDisconnectedError:
+                failure = "Sensor hat die HTTP-Verbindung vorzeitig geschlossen"
+            except aiohttp.ClientConnectionError:
+                failure = "Keine HTTP-Verbindung zum Sensor möglich"
+            except aiohttp.ClientError as err:
+                failure = f"HTTP-Fehler beim Abruf der Update-Seite ({type(err).__name__})"
+            if attempt < 2:
+                await asyncio.sleep(attempt + 1)
+        raise VerificationError(
+            f"{failure} (nach 3 Versuchen). Kein Upload ausgeführt."
+        )
 
     async def upload(self, firmware: Firmware) -> None:
         """Same raw octet-stream POST and Content-Disposition as the actual web UI."""
@@ -99,7 +148,7 @@ class FirmwareClient:
         try:
             async with self.local.post(
                 self.base + "/update_save", data=firmware.content,
-                headers=upload_headers(firmware.filename), allow_redirects=False,
+                headers={**upload_headers(firmware.filename), "Connection": "close"}, allow_redirects=False,
                 timeout=aiohttp.ClientTimeout(total=180),
             ) as response:
                 if not 200 <= response.status < 300:
@@ -113,6 +162,7 @@ class FirmwareClient:
         try:
             async with self.local.get(
                 self.base + "/update_fw", allow_redirects=False,
+                headers={"Connection": "close"},
                 timeout=aiohttp.ClientTimeout(total=180),
             ) as response:
                 if not 200 <= response.status < 300 and response.status not in (301, 302, 303):
