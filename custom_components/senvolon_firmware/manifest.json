@@ -1,0 +1,16 @@
+{
+  "domain": "senvolon_firmware",
+  "name": "Senvolon Firmware",
+  "codeowners": [
+    "@mksp1996"
+  ],
+  "config_flow": true,
+  "dependencies": [
+    "mqtt"
+  ],
+  "documentation": "https://github.com/mksp1996/senvolon-firmware",
+  "issue_tracker": "https://github.com/mksp1996/senvolon-firmware/issues",
+  "iot_class": "local_polling",
+  "requirements": [],
+  "version": "0.1.0"
+}

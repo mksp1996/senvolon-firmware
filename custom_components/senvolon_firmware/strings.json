@@ -1,0 +1,45 @@
+{
+  "title": "Senvolon Firmware",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect an existing KL MZ",
+        "description": "Select the MQTT-discovered Senvolon KL MZ, enter its local IP and the exact MQTT main topic from its Connections page. The optional firmware upload uses the observed 1.4.5 web protocol; real hardware installation has not yet been tested. Back up the sensor settings before installing.",
+        "data": {
+          "mqtt_device_id": "Existing MQTT device",
+          "ip": "Sensor IPv4 address",
+          "main_topic": "MQTT main topic",
+          "enable_install": "Enable firmware installation (experimental)"
+        }
+      }
+    },
+    "error": {
+      "invalid_device": "Select an existing Senvolon KL MZ MQTT device.",
+      "invalid_ip": "Enter a private IPv4 address.",
+      "invalid_topic": "Enter a valid MQTT main topic without wildcards."
+    },
+    "abort": {
+      "already_configured": "Device already configured.",
+      "duplicate_target": "This IP address or MQTT main topic is already configured."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Firmware settings",
+        "data": {
+          "ip": "Sensor IPv4 address",
+          "main_topic": "MQTT main topic",
+          "enable_install": "Enable firmware installation (experimental)"
+        },
+        "description": "Enable installation only after backing up the sensor settings."
+      }
+    },
+    "error": {
+      "invalid_device": "Select an existing Senvolon KL MZ MQTT device.",
+      "invalid_ip": "Enter a private IPv4 address.",
+      "invalid_topic": "Enter a valid MQTT main topic without wildcards.",
+      "duplicate_target": "This IP address or MQTT main topic is already configured."
+    }
+  }
+}

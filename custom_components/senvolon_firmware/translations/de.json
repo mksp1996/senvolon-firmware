@@ -1,0 +1,45 @@
+{
+  "title": "Senvolon Firmware",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Vorhandenen KL MZ verbinden",
+        "description": "Wähle deinen per MQTT erkannten Senvolon KL MZ und trage die lokale IP sowie das genaue MQTT-Hauptthema aus „Verbindungen“ ein. Die optionale Installation verwendet das geprüfte Web-Protokoll von 1.4.5; ein echter Flash-Test steht noch aus. Sichere die Sensorkonfiguration vor einem Update.",
+        "data": {
+          "mqtt_device_id": "Vorhandenes MQTT-Gerät",
+          "ip": "IPv4-Adresse des Sensors",
+          "main_topic": "MQTT-Hauptthema",
+          "enable_install": "Firmware-Installation aktivieren (experimentell)"
+        }
+      }
+    },
+    "error": {
+      "invalid_device": "Wähle ein vorhandenes Senvolon KL MZ MQTT-Gerät.",
+      "invalid_ip": "Trage eine private IPv4-Adresse ein.",
+      "invalid_topic": "Trage ein gültiges MQTT-Hauptthema ohne Platzhalter ein."
+    },
+    "abort": {
+      "already_configured": "Gerät bereits eingerichtet.",
+      "duplicate_target": "IP-Adresse oder MQTT-Hauptthema bereits eingerichtet."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Firmware-Einstellungen",
+        "data": {
+          "ip": "IPv4-Adresse des Sensors",
+          "main_topic": "MQTT-Hauptthema",
+          "enable_install": "Firmware-Installation aktivieren (experimentell)"
+        },
+        "description": "Installation nur nach vorheriger Sicherung der Gerätekonfiguration aktivieren."
+      }
+    },
+    "error": {
+      "invalid_device": "Wähle ein vorhandenes Senvolon KL MZ MQTT-Gerät.",
+      "invalid_ip": "Trage eine private IPv4-Adresse ein.",
+      "invalid_topic": "Trage ein gültiges MQTT-Hauptthema ohne Platzhalter ein.",
+      "duplicate_target": "IP-Adresse oder MQTT-Hauptthema bereits eingerichtet."
+    }
+  }
+}

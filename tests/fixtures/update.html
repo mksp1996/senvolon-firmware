@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="de">
+<head><title>Präsenzmelder KL MZ</title></head>
+<body><main><h3>Update</h3><form id="form">
+<input type="file" id="file" name="file">
+<input type="hidden" id="path" name="path" value="/">
+<button type="submit">Upload</button>
+</form></main>
+<script>
+async function upload(ev) {
+  ev.preventDefault()
+  var location = '/update'
+  const file = document.getElementById('file').files[0]
+  const path = document.getElementById('path').value
+  if (!file) return
+  if (file.name.endsWith('.fw') || file.name.endsWith('.fwz') || file.name.endsWith('.bin') || file.name.endsWith('.binz')) {
+    location = '/update_fw'
+  }
+  await fetch('/update_save', {
+    method: 'POST',
+    body: file,
+    headers: {
+      'Content-Type': 'application/octet-stream',
+      'Content-Disposition': `attachment; path="${path}"; filename="${file.name}"`,
+    },
+  }).then(res => {
+    if (!res.ok) return
+    window.location.href = location
+  })
+}
+document.getElementById('form').addEventListener('submit', upload)
+</script></body></html>

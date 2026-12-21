@@ -1,0 +1,6 @@
+"""Integration constants."""
+DOMAIN = "senvolon_firmware"
+CONF_DEVICE_ID = "mqtt_device_id"
+CONF_TOPIC = "main_topic"
+CONF_IP = "ip"
+CONF_ENABLE_INSTALL = "enable_install"
